@@ -1,0 +1,43 @@
+name: Release Binaries
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  build:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: |
+          cmake -S . -B build
+          cmake --build build --config Release
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ runner.os }}-binary
+          path: build/out
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ubuntu-latest-binary
+          path: .
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-latest-binary
+          path: .
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            ubuntu-latest-binary/*
+            windows-latest-binary/*
